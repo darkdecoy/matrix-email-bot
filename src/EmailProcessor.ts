@@ -40,6 +40,14 @@ export class EmailProcessor {
     }
 
     public async processMessage(message: any) {
+        const fromAddresses = message.from?.value;
+        // Without a usable sender, the room's sender restrictions cannot be checked.
+        if (!Array.isArray(fromAddresses) || fromAddresses.length === 0 ||
+            fromAddresses.some(sender => typeof sender?.address !== "string" || !sender.address.trim())) {
+            console.warn("id: " + message.messageId + " message: Missing or invalid From address; ignoring message");
+            return;
+        }
+
         if (await this.db.doesMessageExist(message.messageId)) {
             console.log("id: " + message.messageId + " message: " + "Message Already Processed");
             return;
@@ -51,7 +59,7 @@ export class EmailProcessor {
         for (const email of (message.cc?.value || [])) targets.push({ address: email.address.toLowerCase(), name: email.name, source: 'cc' });
         for (const email of (message.bcc?.value || [])) targets.push({ address: email.address.toLowerCase(), name: email.name, source: 'bcc' });
 
-        const primaryFrom = message.from.value[0];
+        const primaryFrom = fromAddresses[0];
 
         const rooms: string[] = [];
         for (const target of targets) {
@@ -82,7 +90,7 @@ export class EmailProcessor {
 
                 let allowed = true;
                 if (!roomConfig.allowFromAnyone) {
-                    for (const fromAddress of message.from.value) {
+                    for (const fromAddress of fromAddresses) {
                         if (!fromAddress.address) continue;
 
                         if (!roomConfig.allowedSenders.includes(fromAddress.address.toLowerCase())) {
@@ -93,7 +101,7 @@ export class EmailProcessor {
                     }
                 }
 
-                for (const fromAddress of message.from.value) {
+                for (const fromAddress of fromAddresses) {
                     if (!fromAddress.address) continue;
 
                     if (roomConfig.blockedSenders.includes(fromAddress.address.toLowerCase())) {

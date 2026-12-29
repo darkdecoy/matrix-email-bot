@@ -30,6 +30,12 @@ setting up your mail server, use it to send an email to the list with the `From`
 room you'd like to announce to. For example:
 `echo "Subscribe" | mail -s "Subscribe" mailinglist+subscribe@domain.com -aFrom:myroom_matrix.org@email.example.com`
 
+## Tests
+
+After installing dependencies, run `npm run build && node --test tests/*.test.cjs`.
+The tests use synthetic email messages and stubbed Matrix/database clients; no SMTP
+server or Matrix credentials are needed.
+
 ## Credits
 
 * Forked from [t2bot/matrix-email-bot](https://github.com/t2bot/matrix-email-bot)
